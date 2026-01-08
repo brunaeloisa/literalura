@@ -1,17 +1,30 @@
 package br.com.alura.literalura.main;
 
+import br.com.alura.literalura.model.Author;
+import br.com.alura.literalura.model.AuthorData;
+import br.com.alura.literalura.model.Book;
 import br.com.alura.literalura.model.BookData;
+import br.com.alura.literalura.repository.AuthorRepository;
+import br.com.alura.literalura.repository.BookRepository;
 import br.com.alura.literalura.service.ApiClient;
 import br.com.alura.literalura.service.DataConverter;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 public class Main {
+    private BookRepository bookRepository;
+    private AuthorRepository authorRepository;
     private static final String URL = "https://gutendex.com/books/";
     Scanner scanner = new Scanner(System.in);
+
+    public Main(BookRepository bookRepository, AuthorRepository authorRepository) {
+        this.bookRepository = bookRepository;
+        this.authorRepository = authorRepository;
+    }
 
     public void displayMenu() {
         String menu = """
@@ -20,6 +33,8 @@ public class Main {
                ----------------------------
                
                1 - Carregar livros
+               2 - Listar livros
+               3 - Listar autores
                0 - Sair
                
                Escolha uma opção:\s""";
@@ -34,6 +49,12 @@ public class Main {
             switch (option) {
                 case 1:
                     loadBook();
+                    break;
+                case 2:
+                    listAllBooks();
+                    break;
+                case 3:
+                    listAllAuthors();
                     break;
                 case 0:
                     System.out.println();
@@ -65,17 +86,24 @@ public class Main {
         try {
             System.out.println(books.get(0));
         } catch (IndexOutOfBoundsException | NullPointerException e) {
-            System.out.println("A sua busca retornou um livro com dados incompletos. Verifique o nome ou tente outro livro.");
+            System.out.println("A sua busca retornou um livro com dados incompletos.\nVerifique o nome ou tente outro livro.");
             return;
         }
 
-        String confirmation = "";
+        String confirmation;
 
         do {
-            System.out.print("Deseja adicionar esse livro? (S/N) ");
+            System.out.print("Deseja adicionar este livro? (S/N) ");
             confirmation = scanner.nextLine().trim().toUpperCase();
 
             if (confirmation.equals("S")) {
+                AuthorData authorData = books.get(0).authors().get(0);
+                Optional<Author> foundAuthor = authorRepository.findByName(authorData.name());
+                Author author = foundAuthor.orElseGet(() -> new Author(authorData));
+
+                Book book = new Book(books.get(0));
+                book.setAuthor(author);
+                authorRepository.save(author);
                 System.out.println("Livro adicionado com sucesso!");
             } else if (confirmation.equals("N")) {
                 System.out.println("Operação cancelada!");
@@ -83,5 +111,27 @@ public class Main {
                 System.out.println("Resposta inválida! Por favor, digite S ou N.");
             }
         } while (!confirmation.equals("S") && !confirmation.equals("N"));
+    }
+
+    private void listAllBooks() {
+        List<Book> books = bookRepository.findAll();
+
+        if (books.isEmpty()) {
+            System.out.println("\nNenhum livro cadastrado!");
+        } else {
+            System.out.println("\nTotal de livros: " + books.size());
+            books.forEach(System.out::println);
+        }
+    }
+
+    private void listAllAuthors() {
+        List<Author> authors = authorRepository.findAll();
+
+        if (authors.isEmpty()) {
+            System.out.println("\nNenhum autor cadastrado!");
+        } else {
+            System.out.println("\nTotal de autores: " + authors.size());
+            authors.forEach(System.out::println);
+        }
     }
 }
