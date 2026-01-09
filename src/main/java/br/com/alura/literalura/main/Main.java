@@ -11,15 +11,13 @@ import br.com.alura.literalura.service.DataConverter;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Optional;
-import java.util.Scanner;
+import java.util.*;
 
 public class Main {
     private BookRepository bookRepository;
     private AuthorRepository authorRepository;
     private static final String URL = "https://gutendex.com/books/";
-    Scanner scanner = new Scanner(System.in);
+    private Scanner scanner = new Scanner(System.in);
 
     public Main(BookRepository bookRepository, AuthorRepository authorRepository) {
         this.bookRepository = bookRepository;
@@ -28,13 +26,18 @@ public class Main {
 
     public void displayMenu() {
         String menu = """
-               \n----------------------------
-                        LITERALURA
-               ----------------------------
+               \n--------------------------------
+                          LITERALURA
+               --------------------------------
                
-               1 - Carregar livros
-               2 - Listar livros
-               3 - Listar autores
+               1 - Cadastrar livro
+               2 - Listar livros cadastrados
+               3 - Listar autores cadastrados
+               4 - Buscar livro pelo título
+               5 - Buscar autor pelo nome
+               6 - Filtrar livros por idioma
+               7 - Filtrar autores por ano
+               8 - Exibir Top 5 livros
                0 - Sair
                
                Escolha uma opção:\s""";
@@ -43,7 +46,13 @@ public class Main {
 
         while (option != 0) {
             System.out.print(menu);
-            option = scanner.nextInt();
+
+            try {
+                option = scanner.nextInt();
+            } catch (InputMismatchException e) {
+                option = -1;
+            }
+
             scanner.nextLine();
 
             switch (option) {
@@ -56,18 +65,33 @@ public class Main {
                 case 3:
                     listAllAuthors();
                     break;
+                case 4:
+                    searchBookByTitle();
+                    break;
+                case 5:
+                    searchAuthorByName();
+                    break;
+                case 6:
+                    searchBooksByLanguage();
+                    break;
+                case 7:
+                    searchAuthorsByYear();
+                    break;
+                case 8:
+                    getTop5Books();
+                    break;
                 case 0:
                     System.out.println();
                     break;
                 default:
-                    System.out.println("Opção inválida!");
+                    System.out.println("Opção inválida! Digite um número de 0 a 8.");
             }
         }
     }
 
     public void loadBook() {
-        System.out.println("\n----------------------------\n");
-        System.out.print("Digite o nome do livro para buscar: ");
+        System.out.println("\n--------------------------------\n");
+        System.out.print("Digite o nome do livro para adicionar: ");
         String searchTerm = scanner.nextLine().trim();
         String query = "?search=" + URLEncoder.encode(searchTerm, StandardCharsets.UTF_8);
         System.out.println("\nBuscando \"" + searchTerm + "\"...\n");
@@ -80,6 +104,13 @@ public class Main {
 
         if (books.isEmpty()) {
             System.out.println("Nenhum resultado encontrado!");
+            return;
+        }
+
+        Boolean bookExists = bookRepository.existsByTitle(books.get(0).title());
+
+        if (bookExists) {
+            System.out.println("Livro já cadastrado!");
             return;
         }
 
@@ -120,7 +151,9 @@ public class Main {
             System.out.println("\nNenhum livro cadastrado!");
         } else {
             System.out.println("\nTotal de livros: " + books.size());
-            books.forEach(System.out::println);
+            books.stream()
+                    .sorted(Comparator.comparing(Book::getTitle))
+                    .forEach(System.out::println);
         }
     }
 
@@ -131,7 +164,112 @@ public class Main {
             System.out.println("\nNenhum autor cadastrado!");
         } else {
             System.out.println("\nTotal de autores: " + authors.size());
+            authors.stream()
+                    .sorted(Comparator.comparing(Author::getName))
+                    .forEach(System.out::println);
+        }
+    }
+
+    private void searchBookByTitle() {
+        System.out.println("\n--------------------------------\n");
+        System.out.print("Digite o nome do livro para buscar: ");
+        String bookTitle = scanner.nextLine().trim();
+        Optional<Book> foundBook = bookRepository.findByTitleContainingIgnoreCase(bookTitle);
+
+        if (foundBook.isEmpty()) {
+            System.out.println("\nNenhum livro cadastrado com esse nome!");
+        } else {
+            System.out.println(foundBook.get());
+        }
+    }
+
+    private void searchAuthorByName() {
+        System.out.println("\n--------------------------------\n");
+        System.out.print("Digite o nome do autor para buscar: ");
+        String authorName = scanner.nextLine().trim();
+        Optional<Author> foundAuthor = authorRepository.findByNameContainingIgnoreCase(authorName);
+
+        if (!foundAuthor.isPresent()) {
+            System.out.println("\nNenhum autor cadastrado com esse nome!");
+        } else {
+            System.out.println(foundAuthor.get());
+        }
+    }
+
+    private void searchBooksByLanguage() {
+        System.out.print("""
+                
+                --------------------------------
+                
+                Insira o código do idioma para buscar:
+
+                Ex:  pt- português   en- inglês
+                     es- espanhol    fr- francês
+                     it- italiano    ge- alemão
+                """);
+
+        String language = "";
+
+        while (language.length() != 2) {
+            language = scanner.nextLine().trim();
+
+            if (language.length() != 2) {
+                System.out.println("Resposta inválida! O código deve conter 2 caracteres.");
+                System.out.print("\nTente novamente: ");
+            }
+        }
+
+        List<Book> books = bookRepository.findByLanguageIgnoreCase(language);
+
+        if (books.isEmpty()) {
+            System.out.println("\nNenhum livro cadastrado para esse idioma!");
+        } else {
+            books.forEach(System.out::println);
+        }
+    }
+
+    private void searchAuthorsByYear() {
+        System.out.println("\n--------------------------------");
+        int year = -1;
+
+        while (year == -1) {
+            System.out.print("\nDigite o ano que deseja buscar: ");
+            try {
+                year = scanner.nextInt();
+            } catch (InputMismatchException e) {
+                System.out.print("Entrada inválida! Digite apenas números.\n");
+            }
+            scanner.nextLine();
+        }
+
+        List<Author> authors = authorRepository.findAuthorsByYear(year);
+
+        if (authors.isEmpty()) {
+            System.out.println("\nNenhum autor cadastrado para esse ano!");
+        } else {
             authors.forEach(System.out::println);
+        }
+    }
+
+    private void getTop5Books() {
+        System.out.println("\n--------------------------------\n");
+        System.out.println("TOP 5 LIVROS MAIS POPULARES\n");
+        List<Book> books = bookRepository.findTop5ByOrderByDownloadsDesc();
+
+        for (int i = 0; i < 5; i++) {
+            System.out.printf("%d- ", i+1);
+
+            if (i < books.size()) {
+                Book b = books.get(i);
+                System.out.printf("%s / Autor: %s / %d downloads",
+                        b.getTitle(), b.getAuthor().getName(), b.getDownloads());
+            }
+
+            System.out.println();
+        }
+
+        if (books.isEmpty()) {
+            System.out.println("\nNenhum livro cadastrado!");
         }
     }
 }

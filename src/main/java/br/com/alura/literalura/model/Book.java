@@ -30,6 +30,14 @@ public class Book {
         return title;
     }
 
+    public Integer getDownloads() {
+        return downloads;
+    }
+
+    public Author getAuthor() {
+        return author;
+    }
+
     public void setAuthor(Author author) {
         this.author = author;
         author.addBook(this);
@@ -38,11 +46,12 @@ public class Book {
     @Override
     public String toString() {
         return """
-                \n---------- LIVRO -----------
+                
+                ------------ LIVRO -------------
                 Título: %s
                 Autor: %s
                 Idioma: %s
                 Número de downloads: %d
-                ----------------------------""".formatted(title, author.getName(), language, downloads);
+                --------------------------------""".formatted(title, author.getName(), language, downloads);
     }
 }

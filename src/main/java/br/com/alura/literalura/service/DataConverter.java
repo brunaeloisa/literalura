@@ -27,13 +27,4 @@ public class DataConverter implements IDataConverter {
             return new ArrayList<>();
         }
     }
-
-    @Override
-    public <T> T getData(String json, Class<T> object) {
-        try {
-            return mapper.readValue(json, object);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
-    }
 }

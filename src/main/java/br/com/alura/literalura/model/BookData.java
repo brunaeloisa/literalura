@@ -9,12 +9,12 @@ public record BookData(String title, List<String> languages, List<AuthorData> au
     @Override
     public String toString() {
         return """
-                ---------- LIVRO -----------
+                ------------ LIVRO -------------
                 Título: %s
                 Autor: %s
                 Idioma: %s
                 Número de downloads: %d
-                ----------------------------
+                --------------------------------
                 """.formatted(title, authors.get(0).name(), languages.get(0), download_count);
     }
 }

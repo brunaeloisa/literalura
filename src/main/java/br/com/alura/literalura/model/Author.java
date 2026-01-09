@@ -45,7 +45,8 @@ public class Author {
                 .collect(Collectors.joining(", "));
 
         return """
-                \nAutor(a): %s
+                
+                Autor(a): %s
                 Ano de nascimento: %s
                 Ano de falecimento: %s
                 Livros: [%s]""".formatted(name, birthYear, deathYear, bookList);
